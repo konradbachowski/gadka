@@ -1,0 +1,5 @@
+// Debug configuration
+// Ad-hoc signing for local personal use (no paid team needed).
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Automatic
+SWIFT_OPTIMIZATION_LEVEL = -Onone

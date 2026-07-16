@@ -1,0 +1,4 @@
+// Copy to Config/local.xcconfig and fill in if you want to sign with a real
+// Developer ID team instead of ad-hoc. Optional — ad-hoc works for local use.
+// DEVELOPMENT_TEAM = XXXXXXXXXX
+// CODE_SIGN_IDENTITY = Developer ID Application

@@ -1,0 +1,45 @@
+name: Gadka
+options:
+  bundleIdPrefix: com.heyneuron
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: Config/debug.xcconfig
+  Release: Config/release.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  Gadka:
+    path: .
+
+targets:
+  Gadka:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Gadka
+        excludes:
+          - "Info.plist"
+          - "Gadka.entitlements"
+    dependencies:
+      - package: Gadka
+        product: GadkaKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heyneuron.gadka
+        PRODUCT_NAME: gadka
+        INFOPLIST_FILE: Sources/Gadka/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Sources/Gadka/Gadka.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: true
+        ENABLE_APP_SANDBOX: false
+        LSUIElement: true
