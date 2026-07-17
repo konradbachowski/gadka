@@ -1,86 +1,89 @@
 # gadka
 
-> macOS menu bar app: one click records your mic + system audio, stop = fully local transcription split by speaker (You / Other), powered by `whisper.cpp`. Docs below are in Polish.
+macOS menu bar app: **one click records your mic + system audio, stop = fully local transcription split by speaker** (You / Other).
 
-Menu-barowa apka na macOS: **jeden klik = nagrywa mikrofon + dźwięk systemowy, stop = lokalna transkrypcja z podziałem na rozmówców** (Ja / Rozmówca).
+It captures the entire system output — Google Meet, Zoom, a phone call via Continuity/Handoff — without BlackHole (ScreenCaptureKit, macOS 15+). Transcription runs 100% locally via `whisper.cpp`.
 
-Łapie całe wyjście systemowe — Google Meet, Zoom, telefon przez Continuity/Handoff — bez BlackHole (ScreenCaptureKit, macOS 15+). Transkrypcja leci w 100% lokalnie przez `whisper.cpp`.
+System audio is captured through ScreenCaptureKit, so on the first recording macOS asks for **Screen Recording** permission (we only take the audio, the video is ignored).
 
-Dźwięk systemowy jest łapiony przez ScreenCaptureKit, więc przy pierwszym nagraniu macOS poprosi o zgodę na **Nagrywanie ekranu** (bierzemy tylko audio, obraz jest ignorowany).
+## How speaker splitting works (track-based)
 
-## Jak działa podział rozmówców (track-based)
+Two **separate tracks** are recorded:
 
-Nagrywane są **dwie osobne ścieżki**:
+- **microphone** → labeled **"You"**
+- **system audio** (the other side) → labeled **"Other"**
 
-- **mikrofon** → etykieta **„Ja"**
-- **dźwięk systemowy** (druga strona) → etykieta **„Rozmówca"**
+Each track is transcribed on its own, then segments are merged chronologically by time. No ML/diarization — deterministic and fast, ideal for 1-on-1 conversations. (A full Meet call with several people all lands under one "Other" label.)
 
-Każda ścieżka jest transkrybowana osobno, a segmenty scalane chronologicznie po czasie. Zero ML/diaryzacji — deterministyczne i szybkie, idealne do rozmów 1-na-1. (Cały Meet z kilkoma osobami trafi pod jedną etykietę „Rozmówca".)
+## Requirements
 
-## Wymagania
-
-Wszystko już zwykle jest na dev-Macu (auto-wykrywane):
+Usually already present on a dev Mac (auto-detected):
 
 - macOS 15+ (Apple Silicon)
 - `whisper-cli` — `brew install whisper-cpp`
 - `ffmpeg` — `brew install ffmpeg`
-- model whisper `ggml-large-v3-turbo.bin` (auto-detekcja; patrz niżej)
+- whisper model `ggml-large-v3-turbo.bin` (auto-detected; see below)
 
-## Build i uruchomienie
+## Build and run
 
 ```bash
-make app        # zbuduj podpisany .app do Products/
-make install    # zbuduj + skopiuj do /Applications + uruchom
+make app        # build a signed .app into Products/
+make install    # build + copy to /Applications + launch
 ```
 
-> `make run` (SPM) służy tylko do szybkiego dev-a. Uprawnienia audio (mikrofon,
-> nagrywanie dźwięku) działają poprawnie **wyłącznie w podpisanym `.app`** — do
-> realnego nagrywania użyj `make app` / `make install`.
+> `make run` (SPM) is only for quick dev. Audio permissions (microphone,
+> audio recording) work correctly **only in a signed `.app`** — for real
+> recording use `make app` / `make install`.
 
-Przy pierwszym nagraniu macOS zapyta o dostęp do **mikrofonu** i **nagrywania ekranu** (ScreenCaptureKit używa go do dźwięku systemowego) — zaakceptuj oba.
+On the first recording macOS asks for access to the **microphone** and **screen recording** (ScreenCaptureKit uses it for system audio) — accept both.
 
-## Wynik
+## Output
 
-Każde nagranie ląduje w `~/Recordings/gadka/<data_godzina>/`:
+Every recording lands in `~/Recordings/gadka/<date_time>/`:
 
-- `mic.wav`, `system.wav` — surowe ścieżki
-- `transkrypcja.md` — scalona transkrypcja `[mm:ss] Ja:` / `[mm:ss] Rozmówca:`
+- `mic.wav`, `system.wav` — raw tracks
+- `transkrypcja.md` — merged transcript `[mm:ss] You:` / `[mm:ss] Other:`
 
-Przycisk „Otwórz folder" w menu otwiera ostatnie nagranie.
+The "Open folder" button in the menu opens the latest recording.
 
-## Konfiguracja (zero hardkodu)
+## Configuration (zero hardcoding)
 
-Ścieżki i model są auto-wykrywane, ale nadpiszesz je zmiennymi środowiskowymi:
+Paths and the model are auto-detected, but you can override them with environment
+variables:
 
-| Zmienna | Co ustawia | Default |
+| Variable | Sets | Default |
 |---|---|---|
-| `GADKA_WHISPER` | binarka whisper-cli | `/opt/homebrew/bin/whisper-cli` |
-| `GADKA_FFMPEG` | binarka ffmpeg | `/opt/homebrew/bin/ffmpeg` |
-| `GADKA_MODEL` | plik modelu `.bin` | auto (turbo → large-v3) |
-| `GADKA_OUTPUT` | folder nagrań | `~/Recordings/gadka` |
+| `GADKA_WHISPER` | whisper-cli binary | `/opt/homebrew/bin/whisper-cli` |
+| `GADKA_FFMPEG` | ffmpeg binary | `/opt/homebrew/bin/ffmpeg` |
+| `GADKA_MODEL` | model file `.bin` | auto (turbo → large-v3) |
+| `GADKA_OUTPUT` | recordings folder | `~/Recordings/gadka` |
 
-Model auto-detekcja szuka `ggml-large-v3-turbo.bin` kolejno w: własnym
-`~/Library/Application Support/gadka/models/`, potem w folderach WhisperScript i
-Handy (jeśli masz te apki), na końcu `ggml-large-v3.bin`.
+Model auto-detection looks for `ggml-large-v3-turbo.bin` in order: its own
+`~/Library/Application Support/gadka/models/`, then the WhisperScript and Handy
+folders (if you have those apps), finally `ggml-large-v3.bin`.
 
-W **Ustawieniach** (menu → ⚙️) zmienisz język (PL/EN/auto) i włączysz czyszczenie
-głosu przed transkrypcją (wolniej, ale czyściej przy szumie).
+In **Settings** (menu → ⚙️) you can change the language (PL/EN/auto) and enable
+voice cleanup before transcription (slower, but cleaner in noisy conditions).
 
-## Architektura
+## Architecture
 
-- `GadkaKit` — logika bez UI (testowalna):
+- `GadkaKit` — logic without UI (testable):
   - `MicRecorder` — AVAudioEngine → `mic.wav`
-  - `SystemAudioTap` — ScreenCaptureKit (tylko audio) → `system.wav`
+  - `SystemAudioTap` — ScreenCaptureKit (audio only) → `system.wav`
   - `Transcriber` — ffmpeg (16 kHz mono) + whisper-cli (`-oj`)
-  - `WhisperJSON` / `TranscriptMerger` — parsing + scalanie Ja/Rozmówca
-  - `RecordingCoordinator` — spina całość, wyrównuje ścieżki po host-time startu
-- `Gadka` — SwiftUI menu bar (`MenuBarExtra`), `RecorderStore` jako view-model
+  - `WhisperJSON` / `TranscriptMerger` — parsing + merging You/Other
+  - `RecordingCoordinator` — ties it together, aligns tracks by start host-time
+- `Gadka` — SwiftUI menu bar (`MenuBarExtra`), `RecorderStore` as the view-model
 
 ```bash
-swift test      # testy mergera + parsera JSON
+swift test      # merger + JSON parser tests
 ```
 
-## Uwaga prawna
+## Legal note
 
-Narzędzie do **Twoich** rozmów. Nagrywanie cudzych rozmów bywa prawnie
-ograniczone — informuj rozmówcę / uzyskaj zgodę.
+A tool for **your** conversations. Recording other people's conversations may be
+legally restricted — inform the other party / get consent.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
